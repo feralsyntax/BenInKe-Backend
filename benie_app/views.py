@@ -30,7 +30,7 @@ def home(request):
     completed = Story.objects.all().filter(status="completed")
     return render(request,'index.html',{"stories":stories,"chapters":chapters,"ongoing":ongoing,"completed":completed})
 
-@permission_classes([IsAuthenticated,])
+@permission_classes([IsAuthenticatedOrReadOnly,])
 class AllStories(APIView):
     def get(self,request):
         stories = Story.objects.all().order_by('-uploaded')

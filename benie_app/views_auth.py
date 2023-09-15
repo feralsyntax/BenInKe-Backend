@@ -7,7 +7,7 @@ from rest_framework.renderers import JSONRenderer
 from benie_app.models import MyUser as User 
 from benie_app.serializers_auth import ChangePasswordSerializer, PasswordResetRequestSerializer, PasswordResetSerializer, UpdateUserSerializer, UserSerializer
 from rest_framework.permissions import AllowAny,IsAuthenticated, IsAdminUser
-from django.http import Http404
+from django.http import Http404, HttpResponse
 import sendgrid
 from sendgrid.helpers.mail import *
 from decouple import config 
@@ -59,22 +59,6 @@ class Register(APIView):
             receiver = serializer.validated_data['email']
             user = serializer.save()
             user.refresh_from_db()
-            sg = sendgrid.SendGridAPIClient(api_key=config('SENDGRID_API_KEY'))
-            msg = "Nice to have you on board LogOnGo. Let's get to work!</p> <br> <small> The welcome committee, <br> LogOnGo. <br> ©Pebo Kenya Ltd  </small>"
-            message = Mail(
-                from_email = Email("davinci.monalissa@gmail.com"),
-                to_emails = receiver,
-                subject = "You're in!",
-                html_content='<p>Hello, ' + str(username) + '! <br><br>' + msg
-            )
-            try:
-                sendgrid_client = sendgrid.SendGridAPIClient(config('SENDGRID_API_KEY'))
-                response = sendgrid_client.send(message)
-                print(response.status_code)
-                print(response.body)
-                print(response.headers)
-            except Exception as e:
-                print(e)
             status_code = status.HTTP_201_CREATED
             token = AuthToken.objects.create(user)
             response = {
@@ -120,24 +104,16 @@ class Login(APIView):
 @permission_classes([IsAuthenticated,])
 class UserView(APIView):
     def get(self, request):
-        token = request.COOKIES.get('jwt')
-        if not token:
-            raise AuthenticationFailed('Unauthenticated!')
-        
-        try:
-            payload = jwt.decode(token, 'secret', algorithms=['HS256'])
-        except jwt.ExpiredSignatureError:
-            raise AuthenticationFailed('Unauthenticated!')
-        
-        user = User.objects.filter(id=payload['id']).first()
+        user = request.user
         serializer = UserSerializer(user)
         return Response(serializer.data)
     
-@permission_classes([IsAuthenticated,])
+@permission_classes([AllowAny,])
 class Logout(APIView):
     def post(self, request):
         response = Response()
-        response.delete_cookie('knox')
+        response.delete_cookie('token')
+        response['Set-Cookie'] = 'Token=;'
         response.data = {
             'message': 'success'
         }
@@ -171,7 +147,7 @@ class PasswordResetRequest(APIView):
                 'token': account_activation_token.make_token(user),
             })
             sg = sendgrid.SendGridAPIClient(api_key=config('SENDGRID_API_KEY'))
-            msg = "<p>We have received your request to reset the password for your account at LogOnGo.</p><p>Please follow the link below to reset your old password and create a new one:</p> <br> <p></p> <br><br> <small> The welcome committee, <br> LogOnGo. <br> ©Pebo Kenya Ltd  </small>"
+            msg = "<p>We have received your request to reset the password for your account on Benie Writes.</p><p>Please follow the link below to reset your old password and create a new one:</p> <br> <p></p> <br><br> <small> The welcome committee, <br> Benie Writes. <br> ©Benie Langat  </small>"
             message = Mail(
                 from_email = Email("davinci.monalissa@gmail.com"),
                 to_emails = receiver,
@@ -218,7 +194,7 @@ def activate(request, uidb64, token):
                 'success':successMsg,
             }
             # return response 
-            return redirect('http://benie.web.app/auth/confirmed/password/reset' + uid)
+            return redirect('http://janja.web.app/auth/confirmed/password/reset' + uid)
         else:
             Http404
             print("failure")
