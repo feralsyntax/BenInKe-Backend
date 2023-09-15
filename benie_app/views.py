@@ -16,6 +16,10 @@ from benie_app.serializers import StorySerializer, TagSerializer, ReactionSerial
 from benie_app.models import Story, Tag, Reaction, Feedback, Chapter, Page, Subscriber, Notification, Contact, Poem, Reply
 from drf_yasg.utils import swagger_auto_schema
 
+from django.utils.encoding import force_str, force_bytes
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.contrib.sites.shortcuts import get_current_site
+
 # Create your views here.
 @permission_classes([AllowAny,])
 def landing(request):
@@ -217,7 +221,65 @@ class AllRecations(APIView):
     def post(self, request):
         serializers = ReactionSerializer(data=request.data)
         if serializers.is_valid():
+            serializers.save() 
+            st = serializers.validated_data['story']
+            pm = serializers.validated_data['poem']
+            ch = serializers.validated_data['chapter']
+            cm = serializers.validated_data['comment']
+            if st:
+                story = Story.objects.filter(pk=st).last()
+                stp = 'Story liked'
+            else:
+                story = '0'
+                stp = 'Not a story'
+            if ch:
+                chapter = Chapter.objects.filter(pk=ch).last()
+                chp = 'Chapter liked'
+            else:
+                chapter = '0'
+                chp = 'Not a chapter'
+            if pm:
+                poem = Poem.objects.filter(pk=pm).last()
+                pmp = 'Poem liked'
+            else:
+                poem = '0'
+                pmp = 'Not a poem'
+            if cm:
+                comment = Feedback.objects.filter(pk=cm).last()
+                cmp = 'Comment liked'
+            else:
+                comment = '0'
+                cmp = 'Not a comment'
             serializers.save()
+            sg = sendgrid.SendGridAPIClient(api_key=config('SENDGRID_API_KEY'))
+            msg = render_to_string('email/like-new.html', {
+                'story':story,
+                'stp': stp,
+                'poem': poem,
+                'pmp': pmp,
+                'chp': chp,
+                'cmp': cmp,
+                'chapter': chapter,
+                'comment': comment,
+                'poem_id': st,
+                'chapter_id': ch,
+                'comment_id': cm,
+                'story_id': st
+            })
+            message = Mail(
+                from_email = Email("davinci.monalissa@gmail.com"),
+                to_emails = 'beniewrites@gmail.com',
+                subject = "New Like",
+                html_content= msg
+            )
+            try:
+                sendgrid_client = sendgrid.SendGridAPIClient(config('SENDGRID_API_KEY'))
+                response = sendgrid_client.send(message)
+                print(response.status_code)
+                print(response.body)
+                print(response.headers)
+            except Exception as e:
+                print(e)
             return Response(serializers.data,status=status.HTTP_201_CREATED)
         return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST) 
     
