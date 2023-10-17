@@ -1,6 +1,6 @@
 import jwt
 from django.http import JsonResponse
-from datetime import datetime
+import time
 
 def custom_token_validation_middleware(get_response):
     def middleware(request):
@@ -18,7 +18,7 @@ def custom_token_validation_middleware(get_response):
             # Check if the token has an 'exp' (expiration) claim
             if 'exp' in token_data:
                 expiration_time = token_data['exp']
-                current_time = int(datetime.utcnow().timestamp())
+                current_time = int(round(time.time() * 1000))
 
                 if current_time > expiration_time:
                     return JsonResponse({'error': 'Token has expired'}, status=401)
