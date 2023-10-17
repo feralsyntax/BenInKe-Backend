@@ -4,7 +4,8 @@ from django.db.models import Sum
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status 
-from rest_framework.decorators import permission_classes 
+from rest_framework.decorators import permission_classes
+from django.utils.decorators import method_decorator
 from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
 import sendgrid 
 from sendgrid.helpers.mail import *
@@ -19,10 +20,12 @@ from drf_yasg.utils import swagger_auto_schema
 from django.utils.encoding import force_str, force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.contrib.sites.shortcuts import get_current_site
+from benie_app.middleware import custom_token_validation_middleware
 
 from django.http import JsonResponse
 
 # Create your views here.
+@method_decorator(custom_token_validation_middleware, name='dispatch')
 @permission_classes([AllowAny,])
 class TesterView(APIView):
     def get(self, request):
