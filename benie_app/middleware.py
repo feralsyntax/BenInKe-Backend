@@ -18,7 +18,7 @@ def custom_token_validation_middleware(get_response):
             # Check if the token has an 'exp' (expiration) claim
             if 'exp' in token_data:
                 expiration_time = token_data['exp']
-                current_time = int(round(time.time() * 1000))
+                current_time = int(round(time.time()))
 
                 if current_time > expiration_time:
                     return JsonResponse({'error': 'Token has expired'}, status=401)
