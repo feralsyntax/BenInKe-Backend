@@ -20,7 +20,14 @@ from django.utils.encoding import force_str, force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.contrib.sites.shortcuts import get_current_site
 
+from django.http import JsonResponse
+
 # Create your views here.
+@permission_classes([AllowAny,])
+class TesterView(APIView):
+    def get(self, request):
+        return JsonResponse({'message': 'Success'})
+    
 @permission_classes([AllowAny,])
 def landing(request):
     title = 'Home'

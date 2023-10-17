@@ -5,6 +5,7 @@ from benie_app import views
 # url configurations/patterns 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('test', views.TesterView.as_view(), name='tester'),
     url(r'^stories/all$',views.AllStories.as_view(),name='all-stories'),
     url(r'^stories/ongoing$',views.OngoingStories.as_view(),name='ongoing-stories'),
     url(r'^stories/completed$',views.CompletedStories.as_view(),name='completed-stories'),
