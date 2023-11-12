@@ -25,12 +25,6 @@ from benie_app.middleware import custom_token_validation_middleware
 from django.http import JsonResponse
 
 # Create your views here.
-@method_decorator(custom_token_validation_middleware, name='dispatch')
-@permission_classes([AllowAny,])
-class TesterView(APIView):
-    def get(self, request):
-        return JsonResponse({'message': 'Success'})
-    
 @permission_classes([AllowAny,])
 def landing(request):
     title = 'Home'

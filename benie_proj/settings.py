@@ -126,7 +126,6 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
-    'benie_app.middleware.custom_token_validation_middleware',
 ]
 
 MIDDLEWARE_CLASSES = (
