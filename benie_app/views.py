@@ -97,59 +97,7 @@ class AllFeedbacks(APIView):
         feedbacks = Feedback.objects.all().order_by('-date')
         serializers = FeedbackSerializer(feedbacks,many=True)
         return Response(serializers.data)
-    
-    @swagger_auto_schema(request_body=FeedbackSerializer)
-    def post(self, request):
-        serializers = FeedbackSerializer(data=request.data)
-        if serializers.is_valid():
-            comment = serializers.validated_data['comment']
-            commented_by = serializers.validated_data['commented_by']
-            if serializers.validated_data['story']:
-                st = serializers.validated_data['story']
-                story = Story.objects.filter(title=st).last()
-                stp = 'Story commented'
-            else:
-                story = '0'
-                stp = 'Not a story'
-            if serializers.validated_data['poem']:
-                pm = serializers.validated_data['poem']
-                poem = Poem.objects.filter(title=pm).last()
-                pmp = 'Poem commented'
-            else:
-                poem = '0'
-                pmp = 'Not a poem'
-            serializers.save()
-            msg = render_to_string('email/comment-new.html', {
-                'story':story,
-                'stp': stp,
-                'poem': poem,
-                'pmp': pmp,
-                'poem_id': st,
-                'comment': comment,
-                'commented_by': commented_by,
-            })
-            message = Mail(
-                from_email = Email("davinci.monalissa@gmail.com"),
-                to_emails = 'beniewrites@gmail.com',
-                subject = "New Comment",
-                html_content= msg
-            )
-            try:
-                sendgrid_client = sendgrid.SendGridAPIClient(config('SENDGRID_API_KEY'))
-                response = sendgrid_client.send(message)
-                print(response.status_code)
-                print(response.body)
-                print(response.headers)
-            except Exception as e:
-                print(e)
-            status_code = status.HTTP_201_CREATED
-            response = {
-                'success' : 'True',
-                'status code' : status_code,
-                }
-            Response(serializers.data,status=status.HTTP_201_CREATED)
-        return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST)
-    
+
 @permission_classes([AllowAny,])
 class AllReplies(APIView):
     def get(self,request):
@@ -219,72 +167,6 @@ class AllRecations(APIView):
         reactions = Reaction.objects.all()
         serializers = ReactionSerializer(reactions,many=True)
         return Response(serializers.data)
-    
-    @swagger_auto_schema(request_body=ReactionSerializer)
-    def post(self, request):
-        serializers = ReactionSerializer(data=request.data)
-        if serializers.is_valid():
-            serializers.save() 
-            if serializers.validated_data['story']:
-                st = serializers.validated_data['story']
-                story = Story.objects.filter(pk=st).last()
-                stp = 'Story liked'
-            else:
-                story = '0'
-                stp = 'Not a story'
-            if serializers.validated_data['chapter']:
-                ch = serializers.validated_data['chapter']
-                chapter = Chapter.objects.filter(pk=ch).last()
-                chp = 'Chapter liked'
-            else:
-                chapter = '0'
-                chp = 'Not a chapter'
-            if serializers.validated_data['poem']:
-                pm = serializers.validated_data['poem']
-                poem = Poem.objects.filter(pk=pm).last()
-                pmp = 'Poem liked'
-            else:
-                poem = '0'
-                pmp = 'Not a poem'
-            if serializers.validated_data['comment']:
-                cm = serializers.validated_data['comment']
-                comment = Feedback.objects.filter(pk=cm).last()
-                cmp = 'Comment liked'
-            else:
-                comment = '0'
-                cmp = 'Not a comment'
-            serializers.save()
-            sg = sendgrid.SendGridAPIClient(api_key=config('SENDGRID_API_KEY'))
-            msg = render_to_string('email/like-new.html', {
-                'story':story,
-                'stp': stp,
-                'poem': poem,
-                'pmp': pmp,
-                'chp': chp,
-                'cmp': cmp,
-                'chapter': chapter,
-                'comment': comment,
-                'poem_id': st,
-                'chapter_id': ch,
-                'comment_id': cm,
-                'story_id': st
-            })
-            message = Mail(
-                from_email = Email("davinci.monalissa@gmail.com"),
-                to_emails = 'beniewrites@gmail.com',
-                subject = "New Like",
-                html_content= msg
-            )
-            try:
-                sendgrid_client = sendgrid.SendGridAPIClient(config('SENDGRID_API_KEY'))
-                response = sendgrid_client.send(message)
-                print(response.status_code)
-                print(response.body)
-                print(response.headers)
-            except Exception as e:
-                print(e)
-            return Response(serializers.data,status=status.HTTP_201_CREATED)
-        return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST) 
     
 @permission_classes([IsAuthenticatedOrReadOnly,])
 class AllChapters(APIView):
@@ -384,28 +266,58 @@ class PoemDetails(APIView):
         poem = Poem.objects.all().filter(pk=id).last()
         serializers = PoemSerializer(poem,many=False)
         return Response(serializers.data)
-
-@permission_classes([AllowAny,])
-class ChapterReactions(APIView):
-    def get(self, request, id):
-        likes = Reaction.objects.all().filter(chapter=id)
-        serializers = ReactionSerializer(likes,many=True)
-        return Response(serializers.data)
-    
-    @swagger_auto_schema(request_body=ReactionSerializer)
-    def post(self, request):
-        serializers = ReactionSerializer(data=request.data)
-        if serializers.is_valid():
-            serializers.save()
-            return Response(serializers.data,status=status.HTTP_201_CREATED)
-        return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST) 
     
 @permission_classes([IsAuthenticatedOrReadOnly,])
 class StoryFeedbacks(APIView):
     def get(self, request, id):
-        comments = Feedback.objects.all().filter(chapter=id)
-        serializers = FeedbackSerializer(comments,many=True)
+        feedbacks = Feedback.objects.all().filter(story=id).order_by('-date')
+        story = Story.objects.all().filter(pk=id).last()
+        if feedbacks:
+            story.comments = feedbacks.count()
+            story.save()
+            story.refresh_from_db()
+        
+        serializers = FeedbackSerializer(feedbacks,many=True)
         return Response(serializers.data)
+    
+@permission_classes([AllowAny,])
+class AddStoryFeedback(APIView):
+    @swagger_auto_schema(request_body=FeedbackSerializer)
+    def post(self, request):
+        serializers = FeedbackSerializer(data=request.data)
+        if serializers.is_valid():
+            comment = serializers.validated_data['comment']
+            commented_by = serializers.validated_data['commented_by']
+            story_id = serializers.validated_data['story']
+            story = Story.objects.filter(title=story_id).last()
+            serializers.save()
+            msg = render_to_string('email/comment-new.html', {
+                'story':story,
+                'comment': comment,
+                'commented_by': commented_by,
+            })
+            message = Mail(
+                from_email = Email("davinci.monalissa@gmail.com"),
+                to_emails = 'beniewrites@gmail.com',
+                subject = "New Comment",
+                html_content= msg
+            )
+            try:
+                sendgrid_client = sendgrid.SendGridAPIClient(config('SENDGRID_API_KEY'))
+                response = sendgrid_client.send(message)
+                print(response.status_code)
+                print(response.body)
+                print(response.headers)
+            except Exception as e:
+                print(e)
+            status_code = status.HTTP_201_CREATED
+            response = {
+                'success' : 'True',
+                'status code' : status_code,
+                }
+            Response(serializers.data,status=status.HTTP_201_CREATED)
+        return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST)
+
 
 @permission_classes([IsAuthenticatedOrReadOnly,])
 class AddStory(APIView):
@@ -613,19 +525,64 @@ class StoryReactions(APIView):
             story.refresh_from_db()
         serializers = ReactionSerializer(reactions,many=True)
         return Response(serializers.data)
+
+@permission_classes([AllowAny,])
+class AddStoryReaction(APIView):
+    @swagger_auto_schema(request_body=ReactionSerializer)
+    def post(self, request):
+        serializers = ReactionSerializer(data=request.data)
+        if serializers.is_valid():
+            story_id = serializers.validated_data['story']
+            story = Story.objects.filter(pk=story_id).last()
+            serializers.save() 
+            msg = render_to_string('email/like-new.html', {
+                'story':story,
+            })
+            message = Mail(
+                from_email = Email("davinci.monalissa@gmail.com"),
+                to_emails = 'beniewrites@gmail.com',
+                subject = "New Like",
+                html_content= msg
+            )
+            try:
+                sendgrid_client = sendgrid.SendGridAPIClient(config('SENDGRID_API_KEY'))
+                response = sendgrid_client.send(message)
+                print(response.status_code)
+                print(response.body)
+                print(response.headers)
+            except Exception as e:
+                print(e)
+            return Response(serializers.data,status=status.HTTP_201_CREATED)
+        return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST) 
     
-@permission_classes([IsAuthenticatedOrReadOnly,])
-class StoryFeedbacks(APIView):
-    def get(self, request, id):
-        feedbacks = Feedback.objects.all().filter(story=id).order_by('-date')
-        story = Story.objects.all().filter(pk=id).last()
-        if feedbacks:
-            story.comments = feedbacks.count()
-            story.save()
-            story.refresh_from_db()
-        
-        serializers = FeedbackSerializer(feedbacks,many=True)
-        return Response(serializers.data)
+@permission_classes([AllowAny,])
+class AddPoemReaction(APIView):
+    @swagger_auto_schema(request_body=ReactionSerializer)
+    def post(self, request):
+        serializers = ReactionSerializer(data=request.data)
+        if serializers.is_valid():
+            poem_id = serializers.validated_data['poem']
+            poem = Poem.objects.filter(pk=poem_id).last()
+            serializers.save()
+            msg = render_to_string('email/like-new.html', {
+                'poem': poem,
+            })
+            message = Mail(
+                from_email = Email("davinci.monalissa@gmail.com"),
+                to_emails = 'beniewrites@gmail.com',
+                subject = "New Like",
+                html_content= msg
+            )
+            try:
+                sendgrid_client = sendgrid.SendGridAPIClient(config('SENDGRID_API_KEY'))
+                response = sendgrid_client.send(message)
+                print(response.status_code)
+                print(response.body)
+                print(response.headers)
+            except Exception as e:
+                print(e)
+            return Response(serializers.data,status=status.HTTP_201_CREATED)
+        return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST) 
 
 @permission_classes([IsAuthenticatedOrReadOnly,])
 class PoemReactions(APIView):
@@ -640,6 +597,44 @@ class PoemFeedbacks(APIView):
         feedbacks = Feedback.objects.all().filter(poem=id).order_by('-date')
         serializers = FeedbackSerializer(feedbacks,many=True)
         return Response(serializers.data)
+    
+@permission_classes([AllowAny,])
+class AddPoemFeedback(APIView):
+    @swagger_auto_schema(request_body=FeedbackSerializer)
+    def post(self, request):
+        serializers = FeedbackSerializer(data=request.data)
+        if serializers.is_valid():
+            comment = serializers.validated_data['comment']
+            commented_by = serializers.validated_data['commented_by']
+            poem_id = serializers.validated_data['poem']
+            poem = Poem.objects.filter(title=poem_id).last()
+            serializers.save()
+            msg = render_to_string('email/comment-new.html', {
+                'poem': poem,
+                'comment': comment,
+                'commented_by': commented_by,
+            })
+            message = Mail(
+                from_email = Email("davinci.monalissa@gmail.com"),
+                to_emails = 'beniewrites@gmail.com',
+                subject = "New Comment",
+                html_content= msg
+            )
+            try:
+                sendgrid_client = sendgrid.SendGridAPIClient(config('SENDGRID_API_KEY'))
+                response = sendgrid_client.send(message)
+                print(response.status_code)
+                print(response.body)
+                print(response.headers)
+            except Exception as e:
+                print(e)
+            status_code = status.HTTP_201_CREATED
+            response = {
+                'success' : 'True',
+                'status code' : status_code,
+                }
+            Response(serializers.data,status=status.HTTP_201_CREATED)
+        return Response(serializers.errors, status=status.HTTP_400_BAD_REQUEST)
     
 @permission_classes([IsAuthenticatedOrReadOnly,])
 class FeedbackReplies(APIView):
