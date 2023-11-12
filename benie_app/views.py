@@ -104,22 +104,21 @@ class AllFeedbacks(APIView):
         if serializers.is_valid():
             comment = serializers.validated_data['comment']
             commented_by = serializers.validated_data['commented_by']
-            st = serializers.validated_data['story']
-            pm = serializers.validated_data['poem']
-            if st:
+            if serializers.validated_data['story']:
+                st = serializers.validated_data['story']
                 story = Story.objects.filter(title=st).last()
                 stp = 'Story commented'
             else:
                 story = '0'
                 stp = 'Not a story'
-            if pm:
+            if serializers.validated_data['poem']:
+                pm = serializers.validated_data['poem']
                 poem = Poem.objects.filter(title=pm).last()
                 pmp = 'Poem commented'
             else:
                 poem = '0'
                 pmp = 'Not a poem'
             serializers.save()
-            sg = sendgrid.SendGridAPIClient(api_key=config('SENDGRID_API_KEY'))
             msg = render_to_string('email/comment-new.html', {
                 'story':story,
                 'stp': stp,
@@ -226,29 +225,29 @@ class AllRecations(APIView):
         serializers = ReactionSerializer(data=request.data)
         if serializers.is_valid():
             serializers.save() 
-            st = serializers.validated_data['story']
-            pm = serializers.validated_data['poem']
-            ch = serializers.validated_data['chapter']
-            cm = serializers.validated_data['comment']
-            if st:
+            if serializers.validated_data['story']:
+                st = serializers.validated_data['story']
                 story = Story.objects.filter(pk=st).last()
                 stp = 'Story liked'
             else:
                 story = '0'
                 stp = 'Not a story'
-            if ch:
+            if serializers.validated_data['chapter']:
+                ch = serializers.validated_data['chapter']
                 chapter = Chapter.objects.filter(pk=ch).last()
                 chp = 'Chapter liked'
             else:
                 chapter = '0'
                 chp = 'Not a chapter'
-            if pm:
+            if serializers.validated_data['poem']:
+                pm = serializers.validated_data['poem']
                 poem = Poem.objects.filter(pk=pm).last()
                 pmp = 'Poem liked'
             else:
                 poem = '0'
                 pmp = 'Not a poem'
-            if cm:
+            if serializers.validated_data['comment']:
+                cm = serializers.validated_data['comment']
                 comment = Feedback.objects.filter(pk=cm).last()
                 cmp = 'Comment liked'
             else:
