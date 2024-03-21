@@ -228,7 +228,7 @@ class Story(models.Model):
 
 class Chapter(models.Model):
     title = models.CharField(max_length=120,default='')
-    story = models.ForeignKey(Story,on_delete=models.CASCADE,default='',null=True,blank=True)
+    story = models.ForeignKey(Story,on_delete=models.CASCADE,null=True,blank=True)
     uploaded = models.DateTimeField(default=timezone.now)
     first_published = models.DateField(default=timezone.now)
     last_updated = models.DateTimeField(auto_now_add=True,null=True,blank=True)
@@ -241,8 +241,8 @@ class Page(models.Model):
     title = models.CharField(max_length=120,default='')
     cover = models.URLField(max_length=1000,default='')
     description = models.TextField(max_length=5000,default='') 
-    story = models.ForeignKey(Story,on_delete=models.CASCADE,default='',null=True,blank=True)
-    chapter = models.ForeignKey(Chapter,on_delete=models.CASCADE,default='',null=True,blank=True)
+    story = models.ForeignKey(Story,on_delete=models.CASCADE,null=True,blank=True)
+    chapter = models.ForeignKey(Chapter,on_delete=models.CASCADE,null=True,blank=True)
     uploaded = models.DateTimeField(default=timezone.now)
     words = models.PositiveIntegerField(null=True,blank=True)
 
@@ -284,9 +284,9 @@ class Poem(models.Model):
 class Feedback(models.Model):
     comment = models.TextField(max_length=2500,null=True,blank=True,default='Beautiful piece!')
     commented_by = models.CharField(max_length=120,null=True,blank=True,default='Anonymous')
-    story = models.ForeignKey(Story,on_delete=models.CASCADE,default='',null=True,blank=True)
-    chapter = models.ForeignKey(Chapter,on_delete=models.CASCADE,default='',null=True,blank=True)
-    poem = models.ForeignKey(Poem,on_delete=models.CASCADE,default='',null=True,blank=True)
+    story = models.ForeignKey(Story,on_delete=models.CASCADE,null=True,blank=True)
+    chapter = models.ForeignKey(Chapter,on_delete=models.CASCADE,null=True,blank=True)
+    poem = models.ForeignKey(Poem,on_delete=models.CASCADE,null=True,blank=True)
     likes = models.IntegerField(null=True,blank=True)
     date = models.DateTimeField(default=timezone.now)
     replies = models.IntegerField(null=True,blank=True)
@@ -294,10 +294,10 @@ class Feedback(models.Model):
 class Reaction(models.Model):
     REACTIONS = (('like','like'),('dislike','dislike'))
     like = models.CharField(choices=REACTIONS,max_length=60,default='',null=True,blank=True)
-    story = models.ForeignKey(Story,on_delete=models.CASCADE,default='',null=True,blank=True)
-    chapter = models.ForeignKey(Chapter,on_delete=models.CASCADE,default='',null=True,blank=True)
-    poem = models.ForeignKey(Poem,on_delete=models.CASCADE,default='',null=True,blank=True)
-    comment = models.ForeignKey(Feedback,on_delete=models.CASCADE,default='',null=True,blank=True)
+    story = models.ForeignKey(Story,on_delete=models.CASCADE,null=True,blank=True)
+    chapter = models.ForeignKey(Chapter,on_delete=models.CASCADE,null=True,blank=True)
+    poem = models.ForeignKey(Poem,on_delete=models.CASCADE,null=True,blank=True)
+    comment = models.ForeignKey(Feedback,on_delete=models.CASCADE,null=True,blank=True)
     date = models.DateTimeField(default=timezone.now)
 
     def __str__(self):
@@ -307,10 +307,10 @@ class Reaction(models.Model):
 class Reply(models.Model):
     msg = models.TextField(max_length=2500,null=True,blank=True,default='')
     replied_by = models.CharField(max_length=120,null=True,blank=True,default='')
-    comment = models.ForeignKey(Feedback,on_delete=models.CASCADE,default='',null=True,blank=True)
+    comment = models.ForeignKey(Feedback,on_delete=models.CASCADE,null=True,blank=True)
     date = models.DateTimeField(default=timezone.now)
-    story = models.ForeignKey(Story,on_delete=models.CASCADE,default='',null=True,blank=True)
-    poem = models.ForeignKey(Poem,on_delete=models.CASCADE,default='',null=True,blank=True)
+    story = models.ForeignKey(Story,on_delete=models.CASCADE,null=True,blank=True)
+    poem = models.ForeignKey(Poem,on_delete=models.CASCADE,null=True,blank=True)
 
     def __int__(self):
         return self.pk
